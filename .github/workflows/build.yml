@@ -9,13 +9,11 @@ on:
   pull_request:
   # Build manually
   workflow_dispatch:
-  # Build on a schedule to keep up with the engine changes.
-  schedule:
-    - cron: '0 0 * * 0'
 
 env:
   # Common settings.
-  CMAKE_VERSION: 3.21.x
+  CMAKE_VERSION: 3.24.x
+  RBFX_REPOSITORY: ${{ vars.RBFX_REPOSITORY || 'rbfx/rbfx' }}
   # Common paths.
   ci_source_dir: ${{ github.workspace }}/source-code
   ci_build_script: ./source-code/ci_build.sh
@@ -47,7 +45,7 @@ jobs:
 
     env:
       ci_platform: windows
-      ci_target_sdk_name: rebelfork-sdk-windows-msvc-x64-lib-latest
+      ci_target_sdk_name: rebelfork-sdk-windows-msvc-x64-dll-latest
       ci_upload_release: ${{
                            (github.repository == 'rbfx/Core.SamplePlugin')  &&
                            (github.ref == 'refs/heads/master')
@@ -64,11 +62,13 @@ jobs:
       - name: Download target SDK
         uses: robinraju/release-downloader@v1.8
         with:
-          repository: rbfx/rbfx
+          repository: ${{ env.RBFX_REPOSITORY }}
           tag: latest
           fileName: ${{ env.ci_target_sdk_name }}.7z
 
-      - name: Unzip target SDK
+      - name: Extract target SDK
+        shell: bash
+        working-directory: ${{ github.workspace }}
         run: |
           cd '${{ github.workspace }}'
           7z x '${{ env.ci_target_sdk_name }}.7z' '-o${{ github.workspace }}' -y
